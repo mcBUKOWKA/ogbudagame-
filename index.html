@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>OG Buda & Mayot — Club & Street 3D</title>
+
+<!-- Полноэкранный режим и PWA для мобильных устройств -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OG Buda 3D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0b12">
+
+<!-- Встроенная SVG-иконка для рабочего стола телефона -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23180b2e'/%3E%3Ccircle cx='256' cy='256' r='180' fill='%236366f1' opacity='0.25'/%3E%3Ctext x='256' y='285' font-family='Arial,sans-serif' font-weight='900' font-size='130' fill='%23facc15' text-anchor='middle'%3EOG%3C/text%3E%3Ctext x='256' y='365' font-family='Arial,sans-serif' font-weight='bold' font-size='54' fill='%23ec4899' text-anchor='middle'%3ECLUB 3D%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23180b2e'/%3E%3Ctext x='256' y='285' font-family='Arial,sans-serif' font-weight='900' font-size='140' fill='%23facc15' text-anchor='middle'%3EOG%3C/text%3E%3Ctext x='256' y='370' font-family='Arial,sans-serif' font-weight='bold' font-size='56' fill='%23ec4899' text-anchor='middle'%3ECLUB 3D%3C/text%3E%3C/svg%3E">
+
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0b0b12;
+    color: #fff;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1280px;
+    max-height: 800px;
+    background: #141422;
+    overflow: hidden;
+  }
+  @media (min-width: 900px) {
+    #game-container {
+      border: 2px solid #2e2e4a;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* Верхний HUD */
+  #hud-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(15, 15, 28, 0.85);
+    backdrop-filter: blur(6px);
+    border: 2px solid #3a3a5e;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-weight: bold;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  .money { color: #4ade80; }
+  .location-badge { color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .top-controls {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  button.ui-btn {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 18px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4);
+    transition: transform 0.1s;
+  }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.sound-btn {
+    background: rgba(25, 25, 45, 0.9);
+    border: 2px solid #4f46e5;
+    padding: 7px 12px;
+  }
+
+  /* Выпадающее меню */
+  #menu-drawer {
+    position: absolute;
+    top: 58px;
+    right: 12px;
+    width: 300px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 135px);
+    background: rgba(16, 16, 30, 0.96);
+    backdrop-filter: blur(10px);
+    border: 2px solid #4f46e5;
+    border-radius: 16px;
+    padding: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    z-index: 20;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.8);
+  }
+  #menu-drawer.open { display: flex; }
+  .drawer-section h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: #a5b4fc;
+    text-transform: uppercase;
+    border-bottom: 1px solid #2e2e4a;
+    padding-bottom: 4px;
+  }
+  .stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 7px;
+    font-size: 12px;
+  }
+  .stat-bar-bg {
+    width: 100%;
+    height: 7px;
+    background: #27273f;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    transition: width 0.3s;
+  }
+  .mission-item {
+    background: #1e1e36;
+    padding: 9px;
+    border-radius: 10px;
+    border-left: 4px solid #6366f1;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .mission-item.done { border-left-color: #4ade80; opacity: 0.85; }
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+    color: #cbd5e1;
+  }
+  .hint {
+    font-size: 11px;
+    color: #8b93b8;
+    line-height: 1.55;
+    margin-top: 4px;
+  }
+
+  /* Нижний HUD */
+  #hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .emotions-bar {
+    display: flex;
+    gap: 6px;
+    background: rgba(15, 15, 28, 0.85);
+    padding: 5px 8px;
+    border-radius: 20px;
+    border: 1px solid #3a3a5e;
+    pointer-events: auto;
+  }
+  .emo-btn {
+    background: #252540;
+    border: 1px solid #44446a;
+    color: white;
+    font-size: 17px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .emo-btn.active { border-color: #a855f7; background: #3b2d63; }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .big-action-btn {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    border: 2px solid #fff;
+    color: white;
+    padding: 11px 18px;
+    border-radius: 25px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
+  }
+  .jump-btn {
+    background: rgba(30, 30, 55, 0.92);
+    border: 2px solid #6366f1;
+    color: white;
+    padding: 11px 16px;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* Модальное окно диалогов и кат-сцен */
+  #modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 8, 16, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    padding: 18px;
+  }
+  #modal-box {
+    background: #18182c;
+    border: 2px solid #6366f1;
+    border-radius: 18px;
+    max-width: 460px;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.85);
+  }
+  #modal-title {
+    margin: 0 0 10px 0;
+    color: #c084fc;
+    font-size: 19px;
+  }
+  #modal-text {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+    margin-bottom: 16px;
+  }
+  #modal-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .opt-btn {
+    background: #262645;
+    border: 1px solid #4f46e5;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 600;
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  .opt-btn:active { background: #3730a3; }
+  .opt-btn.danger { border-color: #ef4444; color: #fca5a5; }
+
+  /* Шкала хайпа на сцене */
+  #hype-container {
+    position: absolute;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 15, 28, 0.9);
+    border: 2px solid #ec4899;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 12;
+  }
+  #hype-bar-wrap {
+    width: 130px;
+    height: 9px;
+    background: #2d1b36;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #hype-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ec4899, #facc15);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Верхний HUD -->
+  <div id="hud-top">
+    <div class="hud-pill">
+      <span class="location-badge" id="loc-name">Ночной клуб 3D</span>
+      <span>•</span>
+      <span class="money">$<span id="money-val">150</span></span>
+      <span>•</span>
+      <span>🍹 <span id="cocktails-val">0</span></span>
+    </div>
+    <div class="top-controls">
+      <button class="ui-btn sound-btn" id="toggle-sound-btn" title="Звук и бит">🔊 Бит</button>
+      <button class="ui-btn" id="toggle-menu-btn">☰ Меню</button>
+    </div>
+  </div>
+
+  <!-- Шкала хайпа (на сцене) -->
+  <div id="hype-container">
+    <span style="font-size:12px; font-weight:bold; color:#f472b6;">🔥 ХАЙП</span>
+    <div id="hype-bar-wrap"><div id="hype-fill"></div></div>
+  </div>
+
+  <!-- Выпадающее меню -->
+  <div id="menu-drawer">
+    <div class="drawer-section">
+      <h3>Состояние</h3>
+      <div class="stat-row">
+        <div style="display:flex; justify-content:space-between;"><span>⚡ Энергия</span><span id="stat-energy-txt">100%</span></div>
+        <div class="stat-bar-bg"><div id="stat-energy" class="stat-bar-fill" style="width:100%; background:#38bdf8;"></div></div>
+      </div>
+      <div class="stat-row">
+        <div style="display:flex; justify-content:space-between;"><span>🍔 Сытость</span><span id="stat-hunger-txt">85%</span></div>
+        <div class="stat-bar-bg"><div id="stat-hunger" class="stat-bar-fill" style="width:85%; background:#fb923c;"></div></div>
+      </div>
+      <div class="stat-row">
+        <div style="display:flex; justify-content:space-between;"><span>😎 Вайб</span><span id="stat-mood-txt">90%</span></div>
+        <div class="stat-bar-bg"><div id="stat-mood" class="stat-bar-fill" style="width:90%; background:#e879f9;"></div></div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Текущая миссия</h3>
+      <div id="mission-box" class="mission-item">Загрузка...</div>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Поездка на авто</h3>
+      <button class="opt-btn" id="travel-club-btn">🪩 Ночной клуб</button>
+      <button class="opt-btn" id="travel-apt-btn">🏠 Квартира</button>
+      <button class="opt-btn" id="travel-studio-btn">🎙️ Студия</button>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Магазин аксессуаров</h3>
+      <div id="shop-list"></div>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Статистика</h3>
+      <div class="stat-line"><span>🎤 Выступлений</span><span id="stat-performances">0</span></div>
+      <div class="stat-line"><span>🎙️ Треков записано</span><span id="stat-tracks">0</span></div>
+      <div class="stat-line"><span>✍️ Автографов роздано</span><span id="stat-autographs">0</span></div>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Экран и управление</h3>
+      <button class="opt-btn" id="fullscreen-btn">📱 На весь экран</button>
+      <button class="opt-btn danger" id="reset-game-btn">🔄 Новая игра</button>
+      <div class="hint">ПК: A/D или ←/→ — движение, Space — прыжок, E — действие, Esc — закрыть меню.<br>Прогресс сохраняется автоматически.</div>
+    </div>
+  </div>
+
+  <!-- Нижний HUD -->
+  <div id="hud-bottom">
+    <div class="emotions-bar">
+      <button class="emo-btn active" data-emo="chill">😎</button>
+      <button class="emo-btn" data-emo="happy">😁</button>
+      <button class="emo-btn" data-emo="hype">🔥</button>
+      <button class="emo-btn" data-emo="love">😍</button>
+    </div>
+    <div class="action-buttons">
+      <button class="big-action-btn" id="context-action-btn" style="display:none;">Действие</button>
+      <button class="jump-btn" id="jump-btn">⬆️ Прыжок</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно диалогов и кат-сцен -->
+  <div id="modal-overlay">
+    <div id="modal-box">
+      <h2 id="modal-title">Заголовок</h2>
+      <div id="modal-text">Текст</div>
+      <div id="modal-options"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. ДИНАМИЧЕСКИЙ PWA МАНИФЕСТ
+// ==========================================
+(function initPWA() {
+  const manifest = {
+    name: "OG Buda & Mayot — Club 3D",
+    short_name: "OG Buda 3D",
+    start_url: ".",
+    display: "fullscreen",
+    orientation: "landscape",
+    background_color: "#0b0b12",
+    theme_color: "#0b0b12",
+    icons: [{
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%23180b2e'/%3E%3Ctext x='256' y='290' font-family='Arial' font-weight='900' font-size='150' fill='%23facc15' text-anchor='middle'%3EOG%3C/text%3E%3C/svg%3E",
+      sizes: "512x512",
+      type: "image/svg+xml"
+    }]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+
+function requestFullScreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) { /* orientation lock недоступен — не критично */ }
+}
+
+// ==========================================
+// 2. ВСТРОЕННЫЙ СИНТЕЗАТОР ЗВУКА И БИТА (WEB AUDIO API)
+// ==========================================
+const SoundEngine = {
+  ctx: null,
+  enabled: true,
+  beatInterval: null,
+  step: 0,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    if (!this.beatInterval) {
+      this.startBeatLoop();
+    }
+  },
+  toggle() {
+    this.init();
+    this.enabled = !this.enabled;
+    const btn = document.getElementById('toggle-sound-btn');
+    btn.textContent = this.enabled ? '🔊 Бит' : '🔇 Без звука';
+  },
+  playKick(vol = 0.35) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  },
+  playHat(vol = 0.08) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.04);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 7000;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+  },
+  playSnare(vol = 0.18) {
+    if (!this.enabled || !this.ctx) return;
+    this.playHat(vol);
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.1);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  },
+  playSynthNote(freq, duration = 0.25, vol = 0.07) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1100, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  },
+  sfxJump() {
+    this.init();
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  },
+  sfxPickup() {
+    this.init();
+    this.playSynthNote(587.33, 0.12, 0.14);
+    setTimeout(() => this.playSynthNote(880, 0.2, 0.14), 70);
+  },
+  sfxCash() {
+    this.init();
+    this.playSynthNote(659.25, 0.1, 0.15);
+    setTimeout(() => this.playSynthNote(987.77, 0.25, 0.15), 80);
+  },
+  sfxSing() {
+    this.init();
+    const notes = [440, 523.25, 587.33, 659.25, 523.25];
+    notes.forEach((n, idx) => {
+      setTimeout(() => this.playSynthNote(n, 0.28, 0.14), idx * 180);
+    });
+  },
+  startBeatLoop() {
+    const melody = [220, 0, 261.63, 0, 293.66, 0, 261.63, 246.94, 220, 0, 196, 0, 174.61, 0, 196, 0];
+    this.beatInterval = setInterval(() => {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const inClubOrStage = ['club', 'stage', 'studio'].includes(state.location);
+      const volMult = inClubOrStage ? 1.0 : 0.45;
+      const s = this.step % 16;
+      if (s === 0 || s === 6 || s === 10) this.playKick(0.32 * volMult);
+      if (s === 4 || s === 12) this.playSnare(0.16 * volMult);
+      if (s % 2 === 0 || s === 11 || s === 15) this.playHat(0.06 * volMult);
+      if (melody[s] > 0) this.playSynthNote(melody[s], 0.22, 0.055 * volMult);
+      this.step++;
+    }, 115);
+  }
+};
+document.getElementById('toggle-sound-btn').addEventListener('click', () => SoundEngine.toggle());
+
+// ==========================================
+// 3. ИГРОВОЙ ДВИЖОК, ВИРТУАЛЬНЫЕ КООРДИНАТЫ И СОСТОЯНИЕ
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 250));
+resizeCanvas();
+
+// Игра спроектирована в виртуальном поле 1280x800.
+// Все игровые координаты задаются в нём и масштабируются под реальный экран,
+// чтобы на телефонах объекты не уезжали за пределы канваса.
+const VW = 1280, VH = 800;
+function psx(x) { return x * canvas.width / VW; }
+function psy(y) { return y * canvas.height / VH; }
+function psc(v) { return v * (canvas.width / VW + canvas.height / VH) / 2; }
+function charScale() { return Math.max(0.55, Math.min(1.15, Math.min(canvas.width / VW, canvas.height / VH))); }
+
+const state = {
+  location: 'club',
+  money: 150,
+  cocktails: 0,
+  outfit: 'white_polo',
+  accessory: 'silver_chain',
+  ownedAccessories: ['silver_chain'],
+  emotion: 'chill',
+  freeRoam: false,
+  needs: { energy: 100, hunger: 85, mood: 90 },
+  missionIndex: 0,
+  missionProgress: {
+    hairDone: false,
+    outfitDone: false,
+    talkedMayot: false,
+    cocktailDone: false,
+    sangOnStage: false,
+    fanLevel: 0,
+    afterpartyDone: false
+  },
+  hype: 0,
+  isSinging: false,
+  singTimer: 0,
+  stats: { performances: 0, tracks: 0, autographs: 0 },
+  player: {
+    x: 200,
+    y: 480,
+    targetX: 200,
+    vx: 0,
+    z: 0,
+    vz: 0,
+    sitting: false,
+    walkCycle: 0
+  },
+  collectibles: [],
+  obstacles: []
+};
+
+const missions = [
+  {
+    title: "Миссия 1: Подготовка к шоу",
+    desc: "Зайди в гримерку: поправь прическу у зеркала, смени образ у шкафа, поговори с Mayot и собери коктейль в клубе.",
+    check: (p) => p.hairDone && p.outfitDone && p.talkedMayot && p.cocktailDone,
+    reward: 250
+  },
+  {
+    title: "Миссия 2: Взорвать зал",
+    desc: "Выйди из гримерки на сцену, возьми микрофон и раскачай толпу до 100% хайпа.",
+    check: (p) => p.sangOnStage,
+    reward: 400
+  },
+  {
+    title: "Миссия 3: Симпатия фанатки",
+    desc: "Познакомься с фанаткой в клубе, угости её коктейлем и пригласи в гримерку (3 уровень симпатии).",
+    check: (p) => p.fanLevel >= 3,
+    reward: 300
+  },
+  {
+    title: "Миссия 4: Афтерпати и Утро",
+    desc: "Загляни на афтерпати с друзьями в клубе, а затем отправься домой в квартиру отдохнуть.",
+    check: (p) => p.afterpartyDone,
+    reward: 500
+  }
+];
+
+const shopItems = [
+  { id: 'silver_chain', name: 'Серебряные цепи', price: 0 },
+  { id: 'gold_grillz', name: 'Золотые грилзы', price: 200 },
+  { id: 'designer_glasses', name: 'Дизайнерские очки', price: 350 },
+  { id: 'pink_bandana', name: 'Розовая панама', price: 150 }
+];
+
+function resetClubItems() {
+  // Координаты виртуальные (1280x800), масштабируются при отрисовке
+  state.collectibles = [
+    { x: 340, y: 470, collected: false },
+    { x: 540, y: 490, collected: false },
+    { x: 760, y: 465, collected: false }
+  ];
+  state.obstacles = [
+    { x: 440, y: 485, w: 44, h: 34 },
+    { x: 660, y: 485, w: 48, h: 30 }
+  ];
+}
+resetClubItems();
+
+function inter(id, x, y, r, label) {
+  return { id, x: psx(x), y: psy(y), r: psc(r), label };
+}
+
+function getInteractables() {
+  const loc = state.location;
+  if (loc === 'club') {
+    return [
+      inter('door_dressing', 900, 440, 65, '🚪 В гримерку'),
+      inter('door_street', 85, 450, 65, '🌃 На улицу'),
+      inter('fan_girl', 610, 455, 65, '💃 Фанатка (' + state.missionProgress.fanLevel + '/3)'),
+      inter('fan_npc', 290, 445, 60, '📸 Фанат'),
+      inter('afterparty_spot', 470, 440, 65, '🥂 Афтерпати')
+    ];
+  }
+  if (loc === 'dressing') {
+    return [
+      inter('door_club', 90, 450, 65, '🪩 В клуб'),
+      inter('door_stage', 910, 440, 65, '🎤 На сцену'),
+      inter('mirror', 250, 435, 60, '🪞 Зеркало'),
+      inter('wardrobe', 420, 435, 60, '👕 Шкаф'),
+      inter('sofa', 600, 460, 65, state.player.sitting ? '🧍 Встать' : '🛋️ Диван'),
+      inter('mayot', 770, 455, 65, '⭐ Mayot')
+    ];
+  }
+  if (loc === 'stage') {
+    return [
+      inter('door_dressing_back', 100, 450, 65, '🚪 В гримерку'),
+      inter('mic_stand', 520, 450, 75, '🎙️ Петь в микрофон')
+    ];
+  }
+  if (loc === 'street') {
+    return [
+      inter('enter_club', 130, 450, 65, '🪩 В клуб'),
+      inter('smoke_spot', 330, 460, 60, '🚬 Покурить'),
+      inter('enter_shop24', 540, 445, 65, '🏪 Магазин 24/7'),
+      inter('go_hood', 740, 455, 65, '🏘️ На район'),
+      inter('car_park', 910, 465, 70, '🚘 Сесть в авто')
+    ];
+  }
+  if (loc === 'shop24') {
+    return [
+      inter('exit_shop24', 110, 460, 65, '🌃 На улицу'),
+      inter('cashier_buy', 530, 450, 80, '🍔 Купить еду/напиток')
+    ];
+  }
+  if (loc === 'hood') {
+    return [
+      inter('back_street', 110, 460, 65, '🌃 К клубу'),
+      inter('mayot_hood', 560, 455, 75, '⭐ Потусоваться с Mayot')
+    ];
+  }
+  if (loc === 'apt') {
+    return [
+      inter('car_from_apt', 90, 460, 65, '🚘 В машину'),
+      inter('apt_bed', 250, 450, 65, '🛏️ Кровать'),
+      inter('apt_fridge', 420, 440, 60, '🧊 Холодильник'),
+      inter('apt_shower', 580, 440, 60, '🚿 Душ'),
+      inter('apt_tv', 740, 450, 65, '📺 Телевизор'),
+      inter('apt_speakers', 890, 455, 60, '🔊 Колонки')
+    ];
+  }
+  if (loc === 'studio') {
+    return [
+      inter('car_from_studio', 100, 460, 65, '🚘 В машину'),
+      inter('studio_mic', 410, 445, 70, '🎙️ Записать трек'),
+      inter('studio_guitar', 660, 455, 70, '🎸 Гитара')
+    ];
+  }
+  return [];
+}
+
+// ==========================================
+// 4. УПРАВЛЕНИЕ: КАСАНИЕ, КНОПКИ И КЛАВИАТУРА
+// ==========================================
+const menuDrawer = document.getElementById('menu-drawer');
+
+function isModalOpen() {
+  return document.getElementById('modal-overlay').style.display === 'flex';
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  SoundEngine.init();
+  if (isModalOpen()) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clickX = (e.clientX - rect.left) * scaleX;
+  const clickY = (e.clientY - rect.top) * scaleY;
+  if (state.player.sitting) state.player.sitting = false;
+  state.player.targetX = Math.max(60, Math.min(canvas.width - 60, clickX));
+  const minY = canvas.height * 0.62;
+  const maxY = canvas.height * 0.84;
+  state.player.y = Math.max(minY, Math.min(maxY, clickY));
+});
+
+function doJump() {
+  SoundEngine.init();
+  if (state.player.z === 0 && state.player.vz === 0) {
+    state.player.vz = 13 * charScale();
+    state.player.sitting = false;
+    SoundEngine.sfxJump();
+  }
+}
+document.getElementById('jump-btn').addEventListener('click', doJump);
+
+document.getElementById('toggle-menu-btn').addEventListener('click', () => {
+  SoundEngine.init();
+  menuDrawer.classList.toggle('open');
+  updateUI();
+});
+
+function setEmotion(emo, btn) {
+  SoundEngine.init();
+  state.emotion = emo;
+  syncEmotionButtons();
+}
+function syncEmotionButtons() {
+  document.querySelectorAll('.emo-btn').forEach(b => b.classList.toggle('active', b.dataset.emo === state.emotion));
+}
+document.querySelectorAll('.emo-btn').forEach(b => {
+  b.addEventListener('click', () => setEmotion(b.dataset.emo, b));
+});
+
+// Клавиатура для ПК: A/D и стрелки — движение, Space — прыжок, E — действие, Esc — меню
+const heldKeys = {};
+window.addEventListener('keydown', (e) => {
+  if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  heldKeys[e.code] = true;
+  SoundEngine.init();
+  if (e.repeat) return;
+  if (e.code === 'Space') doJump();
+  if (e.code === 'KeyE' && activeInteractable && !isModalOpen()) triggerInteraction(activeInteractable.id);
+  if (e.code === 'Escape') menuDrawer.classList.remove('open');
+});
+window.addEventListener('keyup', (e) => { heldKeys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in heldKeys) heldKeys[k] = false; });
+
+// Кнопки меню: поездки, фуллскрин, сброс
+document.getElementById('travel-club-btn').addEventListener('click', () => travelTo('club'));
+document.getElementById('travel-apt-btn').addEventListener('click', () => travelTo('apt'));
+document.getElementById('travel-studio-btn').addEventListener('click', () => travelTo('studio'));
+document.getElementById('fullscreen-btn').addEventListener('click', requestFullScreen);
+document.getElementById('reset-game-btn').addEventListener('click', () => {
+  showModal('🔄 Новая игра', 'Точно начать заново? Весь прогресс и деньги будут удалены.', [
+    { text: 'Да, начать заново', action: () => { skipSave = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } },
+    { text: 'Отмена' }
+  ]);
+});
+document.getElementById('context-action-btn').addEventListener('click', () => {
+  if (activeInteractable) triggerInteraction(activeInteractable.id);
+});
+
+// ==========================================
+// 5. ИНТЕРФЕЙС: HUD, МОДАЛКИ, МАГАЗИН
+// ==========================================
+function updateUI() {
+  document.getElementById('money-val').textContent = state.money;
+  document.getElementById('cocktails-val').textContent = state.cocktails;
+  const locNames = {
+    club: 'Ночной клуб 3D',
+    dressing: 'Гримёрка',
+    stage: 'Сцена',
+    street: 'Ночная улица',
+    shop24: 'Магазин 24/7',
+    hood: 'Район',
+    apt: 'Квартира',
+    studio: 'Студия'
+  };
+  document.getElementById('loc-name').textContent = locNames[state.location] || state.location;
+  document.getElementById('stat-energy').style.width = state.needs.energy + '%';
+  document.getElementById('stat-energy-txt').textContent = Math.round(state.needs.energy) + '%';
+  document.getElementById('stat-hunger').style.width = state.needs.hunger + '%';
+  document.getElementById('stat-hunger-txt').textContent = Math.round(state.needs.hunger) + '%';
+  document.getElementById('stat-mood').style.width = state.needs.mood + '%';
+  document.getElementById('stat-mood-txt').textContent = Math.round(state.needs.mood) + '%';
+  document.getElementById('stat-performances').textContent = state.stats.performances;
+  document.getElementById('stat-tracks').textContent = state.stats.tracks;
+  document.getElementById('stat-autographs').textContent = state.stats.autographs;
+  const mBox = document.getElementById('mission-box');
+  if (state.freeRoam) {
+    mBox.className = 'mission-item done';
+    mBox.innerHTML = '🎉 Свободный режим!<br>Все сюжетные миссии выполнены.';
+  } else {
+    const m = missions[state.missionIndex];
+    mBox.className = 'mission-item';
+    mBox.innerHTML = `<strong>${m.title}</strong><br>${m.desc}`;
+  }
+  const shopDiv = document.getElementById('shop-list');
+  shopDiv.innerHTML = '';
+  shopItems.forEach(item => {
+    const owned = state.ownedAccessories.includes(item.id);
+    const active = state.accessory === item.id;
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.style.fontSize = '12px';
+    btn.textContent = active ? `✅ ${item.name}` : owned ? `👕 Надеть: ${item.name}` : `💎 ${item.name} ($${item.price})`;
+    btn.onclick = () => {
+      if (owned) {
+        state.accessory = item.id;
+      } else if (state.money >= item.price) {
+        state.money -= item.price;
+        state.ownedAccessories.push(item.id);
+        state.accessory = item.id;
+        SoundEngine.sfxCash();
+      } else {
+        showModal('Недостаточно баксов', 'Выполняй миссии или записывай треки на студии!', [{ text: 'Понял' }]);
+      }
+      updateUI();
+    };
+    shopDiv.appendChild(btn);
+  });
+}
+
+function showModal(title, text, options) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').innerHTML = text;
+  const optBox = document.getElementById('modal-options');
+  optBox.innerHTML = '';
+  options.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.textContent = opt.text;
+    b.onclick = () => {
+      document.getElementById('modal-overlay').style.display = 'none';
+      if (opt.action) opt.action();
+      // Если action сам открыл новую модалку (например, кат-сцена утра) —
+      // проверку миссий выполнит закрытие уже этой модалки, чтобы не затирать её.
+      if (!isModalOpen()) {
+        checkMissionCompletion();
+      }
+      updateUI();
+    };
+    optBox.appendChild(b);
+  });
+  document.getElementById('modal-overlay').style.display = 'flex';
+}
+
+function checkMissionCompletion() {
+  if (state.freeRoam) return;
+  const current = missions[state.missionIndex];
+  if (current && current.check(state.missionProgress)) {
+    state.money += current.reward;
+    SoundEngine.sfxCash();
+    state.missionIndex++;
+    if (state.missionIndex >= missions.length) {
+      state.freeRoam = true;
+    }
+    showModal(
+      '🎬 ВЫПОЛНЕНО! Кат-сцена в гримёрке',
+      `OG Buda и Mayot сидят на диване и чокаются коктейлями! 🥂<br><br><strong>Звонок менеджера:</strong> «Красава, всё прошло чётко! Держи гонорар <strong>+$${current.reward}</strong>.»`,
+      [{ text: '🔥 Забрать награду' }]
+    );
+  }
+}
+
+function travelTo(dest) {
+  menuDrawer.classList.remove('open');
+  if (dest === state.location) {
+    showModal('🚘', 'Ты уже находишься в этом месте!', [{ text: 'Ок' }]);
+    return;
+  }
+  showModal(
+    '🚘 Поездка на спорткаре',
+    'Неоновые огни ночного города проносятся за тонированным стеклом...',
+    [{
+      text: 'Прибыть на место',
+      action: () => {
+        state.location = dest;
+        state.player.x = Math.min(psx(200), canvas.width - 60);
+        state.player.targetX = state.player.x;
+        if (dest === 'apt' && state.missionIndex === 3 && !state.missionProgress.afterpartyDone) {
+          state.missionProgress.afterpartyDone = true;
+          showModal('🌅 Утро после афтерпати', 'Солнце светит в окна квартиры. Концерт и афтерпати прошли на ура!', [{ text: 'Новый день' }]);
+        }
+      }
+    }]
+  );
+}
+
+function triggerInteraction(id) {
+  SoundEngine.init();
+  const p = state.missionProgress;
+  if (id === 'door_dressing' || id === 'door_dressing_back') { state.location = 'dressing'; state.player.x = psx(160); state.player.targetX = psx(160); }
+  else if (id === 'door_club') { state.location = 'club'; state.player.x = psx(840); state.player.targetX = psx(840); }
+  else if (id === 'door_stage') { state.location = 'stage'; state.player.x = psx(180); state.player.targetX = psx(180); }
+  else if (id === 'door_street' || id === 'exit_shop24' || id === 'back_street') { state.location = 'street'; state.player.x = psx(220); state.player.targetX = psx(220); }
+  else if (id === 'enter_club') { state.location = 'club'; state.player.x = psx(150); state.player.targetX = psx(150); }
+  else if (id === 'enter_shop24') { state.location = 'shop24'; state.player.x = psx(200); state.player.targetX = psx(200); }
+  else if (id === 'go_hood') { state.location = 'hood'; state.player.x = psx(200); state.player.targetX = psx(200); }
+  else if (id === 'car_park' || id === 'car_from_apt' || id === 'car_from_studio') {
+    showModal('🚘 Выбор маршрута', 'Куда едем?', [
+      { text: '🪩 Ночной клуб', action: () => travelTo('club') },
+      { text: '🏠 Квартира', action: () => travelTo('apt') },
+      { text: '🎙️ Студия звукозаписи', action: () => travelTo('studio') }
+    ]);
+  }
+  else if (id === 'mirror') {
+    p.hairDone = true;
+    state.needs.mood = Math.min(100, state.needs.mood + 10);
+    showModal('🪞 Кат-сцена у зеркала', 'Камера приближается к лицу героя в зеркале. Причёска поправлена — стиль на максимум!', [{ text: 'Готово' }]);
+  }
+  else if (id === 'wardrobe') {
+    p.outfitDone = true;
+    showModal('👕 Шкаф в гримёрке', 'Выбери наряд:', [
+      { text: 'Белое поло', action: () => { state.outfit = 'white_polo'; } },
+      { text: 'Чёрное худи', action: () => { state.outfit = 'black_hoodie'; } },
+      { text: 'Фиолетовая куртка', action: () => { state.outfit = 'designer_jacket'; } }
+    ]);
+  }
+  else if (id === 'sofa') {
+    state.player.sitting = !state.player.sitting;
+    if (state.player.sitting) state.needs.energy = Math.min(100, state.needs.energy + 15);
+  }
+  else if (id === 'mayot') {
+    p.talkedMayot = true;
+    showModal('⭐ Mayot', '«Йо, зал ждёт! Менеджер на связи, сказал после сета будет сюрприз.»', [
+      { text: 'Обсудить предстоящий концерт', action: () => { state.needs.mood = Math.min(100, state.needs.mood + 10); } },
+      { text: 'Выйти вместе покурить на улицу', action: () => { state.location = 'street'; state.player.x = psx(330); state.player.targetX = psx(330); } }
+    ]);
+  }
+  else if (id === 'mic_stand') {
+    state.stats.performances++;
+    state.isSinging = true;
+    state.singTimer = 260;
+    state.hype = Math.min(100, state.hype + 25);
+    SoundEngine.sfxSing();
+  }
+  else if (id === 'fan_npc') {
+    showModal('📸 Фанат', '«Привет! Можно автограф и фотку на память?»', [
+      { text: '✍️ Дать автограф (+$20)', action: () => { state.money += 20; state.stats.autographs++; SoundEngine.sfxCash(); } },
+      { text: '😎 Пожать руку' }
+    ]);
+  }
+  else if (id === 'fan_girl') {
+    if (p.fanLevel === 0) {
+      showModal('💃 Фанатка', '«Привет! Ты так круто двигаешься на танцполе...»', [
+        { text: 'Сделать комплимент (Ур. 1)', action: () => { p.fanLevel = 1; } }
+      ]);
+    } else if (p.fanLevel === 1) {
+      showModal('💃 Флирт (Ур. 1 → 2)', 'Она улыбается и смотрит на бар.', [
+        {
+          text: state.cocktails > 0 ? '🍹 Угостить коктейлем (Ур. 2)' : 'Сначала собери коктейль в клубе!',
+          action: () => { if (state.cocktails > 0) { state.cocktails--; p.fanLevel = 2; SoundEngine.sfxPickup(); } }
+        }
+      ]);
+    } else if (p.fanLevel === 2) {
+      showModal('💃 Приглашение (Ур. 2 → 3)', '«Пойдём в гримёрку, там потише?»', [
+        { text: '🚪 Уединиться и поехать к ней (Ур. 3)', action: () => { p.fanLevel = 3; } }
+      ]);
+    } else {
+      showModal('💋 Романтическая кат-сцена', 'Вы приезжаете к ней домой. Ночной вид из окна, медленная музыка и страстные поцелуи.', [{ text: '❤️ Вернуться' }]);
+    }
+  }
+  else if (id === 'afterparty_spot') {
+    if (p.sangOnStage) {
+      showModal('🥂 Афтерпати с друзьями', 'Друзья поднимают бокалы за твой концерт! Ночь в самом разгаре.', [
+        { text: '🏠 Поехать домой спать (Утро)', action: () => travelTo('apt') }
+      ]);
+    } else {
+      showModal('🥂 Столик друзей', 'Сначала выступи на сцене, а потом начнём афтерпати!', [{ text: 'Понял' }]);
+    }
+  }
+  else if (id === 'smoke_spot') {
+    state.needs.mood = Math.min(100, state.needs.mood + 10);
+    showModal('🌃 У входа в клуб', 'Свежий ночной воздух и неон вывесок.', [{ text: 'Вернуться' }]);
+  }
+  else if (id === 'cashier_buy') {
+    showModal('🏪 Магазин 24/7', 'Что купить?', [
+      { text: '🍔 Бургер ($25, +35% Сытость)', action: () => { if (state.money >= 25) { state.money -= 25; state.needs.hunger = Math.min(100, state.needs.hunger + 35); SoundEngine.sfxCash(); } } },
+      { text: '⚡ Энергетик ($15, +30% Энергия)', action: () => { if (state.money >= 15) { state.money -= 15; state.needs.energy = Math.min(100, state.needs.energy + 30); SoundEngine.sfxCash(); } } }
+    ]);
+  }
+  else if (id === 'mayot_hood') {
+    state.needs.mood = Math.min(100, state.needs.mood + 20);
+    showModal('🏘️ На районе с Mayot', 'Mayot: «Родной район всегда заряжает! Го потом на студию?»', [{ text: '🔥 Погнали!' }]);
+  }
+  else if (id === 'apt_bed') {
+    state.needs.energy = 100;
+    showModal('🛏️ Кровать', 'Энергия восстановлена на 100%!', [{ text: 'Встать' }]);
+  }
+  else if (id === 'apt_fridge') {
+    state.needs.hunger = 100;
+    showModal('🧊 Холодильник', 'Сытость восстановлена на 100%!', [{ text: 'Отлично' }]);
+  }
+  else if (id === 'apt_shower') {
+    state.needs.energy = Math.min(100, state.needs.energy + 20);
+    state.needs.mood = Math.min(100, state.needs.mood + 15);
+    showModal('🚿 Душ', 'Бодрость и свежесть!', [{ text: 'Выйти' }]);
+  }
+  else if (id === 'apt_tv') {
+    state.needs.mood = Math.min(100, state.needs.mood + 25);
+    showModal('📺 Телевизор', 'Поиграл в приставку, настроение на высоте!', [{ text: 'Супер' }]);
+  }
+  else if (id === 'apt_speakers') {
+    state.needs.mood = Math.min(100, state.needs.mood + 20);
+    showModal('🔊 Колонки', 'Послушал новые биты на полную громкость!', [{ text: 'Качает' }]);
+  }
+  else if (id === 'studio_mic') {
+    state.money += 50;
+    state.stats.tracks++;
+    SoundEngine.sfxCash();
+    showModal('🎙️ Студийный микрофон', 'Записан новый куплет! +$50 роялти.', [{ text: 'Круто' }]);
+  }
+  else if (id === 'studio_guitar') {
+    state.needs.mood = Math.min(100, state.needs.mood + 20);
+    showModal('🎸 Гитара', 'Сыграл мелодию для будущего трека.', [{ text: 'Класс' }]);
+  }
+  updateUI();
+}
+
+// ==========================================
+// 6. 3D-ПЕРСПЕКТИВА И УГЛОВАТАЯ 2D-ГРАФИКА
+// ==========================================
+function draw3DRoom(wallColor1, wallColor2, floorColor1, floorColor2, gridColor) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const horizonY = h * 0.56;
+  const sideInset = w * 0.12;
+  const wallGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  wallGrad.addColorStop(0, wallColor1);
+  wallGrad.addColorStop(1, wallColor2);
+  ctx.fillStyle = wallGrad;
+  ctx.fillRect(sideInset, 0, w - sideInset * 2, horizonY);
+  ctx.fillStyle = wallColor1;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(sideInset, 0); ctx.lineTo(sideInset, horizonY); ctx.lineTo(0, h * 0.72);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#090910'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(w, 0); ctx.lineTo(w - sideInset, 0); ctx.lineTo(w - sideInset, horizonY); ctx.lineTo(w, h * 0.72);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+  floorGrad.addColorStop(0, floorColor1);
+  floorGrad.addColorStop(1, floorColor2);
+  ctx.fillStyle = floorGrad;
+  ctx.beginPath();
+  ctx.moveTo(sideInset, horizonY); ctx.lineTo(w - sideInset, horizonY); ctx.lineTo(w, h); ctx.lineTo(0, h);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i <= 8; i++) {
+    const topX = sideInset + ((w - sideInset * 2) / 8) * i;
+    const botX = (w / 8) * i;
+    ctx.beginPath(); ctx.moveTo(topX, horizonY); ctx.lineTo(botX, h); ctx.stroke();
+  }
+  for (let j = 1; j <= 4; j++) {
+    const y = horizonY + ((h - horizonY) / 4) * j;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+function drawSceneBackground() {
+  const w = canvas.width;
+  const h = canvas.height;
+  const t = Date.now() * 0.002;
+  if (state.location === 'club') {
+    draw3DRoom('#180b2e', '#2d1254', '#24143d', '#120824', 'rgba(236, 72, 153, 0.25)');
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#ec4899';
+      ctx.fillRect(w * 0.22 + i * (w * 0.1), h * 0.18, w * 0.07, h * 0.08);
+    }
+    const ballX = w * 0.5, ballY = h * 0.14;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#a855f7' : '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(ballX, ballY);
+      ctx.lineTo(ballX + Math.sin(t + i) * 320, h * 0.85);
+      ctx.lineTo(ballX + Math.sin(t + i) * 320 + 80, h * 0.85);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(ballX, ballY, 24, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 7; i++) {
+      const dx = w * 0.2 + i * (w * 0.1);
+      const bounce = Math.abs(Math.sin(t * 2 + i)) * 12;
+      ctx.fillStyle = 'rgba(10, 5, 20, 0.65)';
+      ctx.beginPath(); ctx.arc(dx, h * 0.44 - bounce, 14, 0, Math.PI * 2);
+      ctx.fillRect(dx - 12, h * 0.46 - bounce, 24, 48); ctx.fill();
+    }
+  }
+  else if (state.location === 'dressing') {
+    draw3DRoom('#261c33', '#3b2b52', '#4a3525', '#2b1e14', 'rgba(255,255,255,0.08)');
+    ctx.fillStyle = '#bae6fd'; ctx.fillRect(w * 0.21, h * 0.22, 85, 115);
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.strokeRect(w * 0.21, h * 0.22, 85, 115);
+    ctx.fillStyle = '#5c3a21'; ctx.fillRect(w * 0.38, h * 0.2, 95, 155);
+    ctx.fillStyle = '#7c2d12'; ctx.fillRect(w * 0.54, h * 0.48, 150, 55);
+  }
+  else if (state.location === 'stage') {
+    draw3DRoom('#0f0722', '#2e1065', '#1e1b4b', '#090919', 'rgba(56, 189, 248, 0.3)');
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(w * 0.52, h * 0.62); ctx.lineTo(w * 0.52, h * 0.42); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(w * 0.52, h * 0.41, 8, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 16; i++) {
+      const fx = (w / 15) * i;
+      const jump = state.isSinging ? Math.abs(Math.sin(t * 4 + i)) * 22 : Math.abs(Math.sin(t + i)) * 6;
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath(); ctx.arc(fx, h * 0.92 - jump, 20, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  else if (state.location === 'street' || state.location === 'hood') {
+    ctx.fillStyle = '#090d1f'; ctx.fillRect(0, 0, w, h * 0.58);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h * 0.58, w, h * 0.42);
+    ctx.fillStyle = '#172033'; ctx.fillRect(w * 0.08, h * 0.14, 170, h * 0.44);
+    ctx.fillStyle = '#ec4899'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('CLUB NEON', w * 0.1, h * 0.22);
+    ctx.fillStyle = '#172033'; ctx.fillRect(w * 0.48, h * 0.18, 180, h * 0.40);
+    ctx.fillStyle = '#4ade80'; ctx.fillText('24/7 SHOP', w * 0.51, h * 0.26);
+    if (state.location === 'street') {
+      ctx.fillStyle = '#6366f1'; ctx.fillRect(w * 0.82, h * 0.56, 115, 36);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(w * 0.85, h * 0.62, 13, 0, Math.PI * 2); ctx.arc(w * 0.91, h * 0.62, 13, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  else if (state.location === 'shop24') {
+    draw3DRoom('#1e293b', '#334155', '#475569', '#1e293b', 'rgba(255,255,255,0.1)');
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(w * 0.35, h * 0.24, 280, 110);
+  }
+  else if (state.location === 'apt') {
+    draw3DRoom('#2c3e50', '#34495e', '#b08968', '#7f5539', 'rgba(0,0,0,0.2)');
+    ctx.fillStyle = '#7dd3fc'; ctx.fillRect(w * 0.42, h * 0.16, 70, 80); ctx.fillRect(w * 0.52, h * 0.16, 70, 80);
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(w * 0.72, h * 0.2, 60, 48);
+    ctx.fillStyle = '#ec4899'; ctx.font = '22px sans-serif'; ctx.fillText('💜', w * 0.735, h * 0.27);
+  }
+  else if (state.location === 'studio') {
+    draw3DRoom('#18181b', '#27272a', '#3f3f46', '#18181b', 'rgba(168, 85, 247, 0.2)');
+    ctx.fillStyle = '#581c87'; ctx.fillRect(w * 0.3, h * 0.18, 360, 105);
+    ctx.fillStyle = '#09090b'; ctx.fillRect(w * 0.35, h * 0.45, 260, 48);
+  }
+}
+
+function drawAngularCharacter(x, y, z, options) {
+  const { name, hairColor, shirtColor, pantsColor, isPlayer, isFemale, sitting } = options;
+  const s = charScale();
+  const drawY = y - z - (sitting ? -18 * s : 0);
+  ctx.save();
+  ctx.translate(x, drawY);
+  ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.beginPath(); ctx.ellipse(0, (z - (sitting ? 18 * s : 0)) / s, 28, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#09090b';
+  ctx.lineJoin = 'miter';
+  const walkOffset = !sitting && Math.abs(state.player.vx) > 0.2 && isPlayer ? Math.sin(state.player.walkCycle) * 7 : 0;
+  if (!sitting) {
+    ctx.fillStyle = pantsColor;
+    ctx.beginPath();
+    ctx.moveTo(-16, -55); ctx.lineTo(-22 - walkOffset, -10); ctx.lineTo(-4 - walkOffset, -10);
+    ctx.lineTo(0, -45); ctx.lineTo(4 + walkOffset, -10); ctx.lineTo(22 + walkOffset, -10); ctx.lineTo(16, -55);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-26 - walkOffset, -12, 24, 12); ctx.strokeRect(-26 - walkOffset, -12, 24, 12);
+    ctx.fillRect(2 + walkOffset, -12, 24, 12); ctx.strokeRect(2 + walkOffset, -12, 24, 12);
+  }
+  ctx.fillStyle = shirtColor;
+  ctx.beginPath();
+  ctx.moveTo(-20, -102); ctx.lineTo(20, -102); ctx.lineTo(25, -55); ctx.lineTo(-25, -55);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (isPlayer) {
+    ctx.strokeStyle = state.accessory === 'gold_grillz' ? '#facc15' : '#e2e8f0';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-10, -100); ctx.lineTo(0, -86); ctx.lineTo(10, -100); ctx.stroke();
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 3.5;
+  }
+  ctx.fillStyle = '#fed7aa';
+  ctx.beginPath(); ctx.moveTo(-20, -100); ctx.lineTo(-32, -62); ctx.lineTo(-22, -60); ctx.lineTo(-16, -88); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(20, -100); ctx.lineTo(32, -62); ctx.lineTo(22, -60); ctx.lineTo(16, -88); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-22, -142); ctx.lineTo(22, -142); ctx.lineTo(20, -112); ctx.lineTo(0, -102); ctx.lineTo(-20, -112);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-15, -130, 11, 9); ctx.strokeRect(-15, -130, 11, 9);
+  ctx.fillRect(4, -130, 11, 9); ctx.strokeRect(4, -130, 11, 9);
+  ctx.fillStyle = '#09090b';
+  ctx.fillRect(-11, -127, 4, 4); ctx.fillRect(8, -127, 4, 4);
+  ctx.fillStyle = hairColor;
+  ctx.fillRect(-15, -130, 11, 4); ctx.fillRect(4, -130, 11, 4);
+  if (isPlayer && state.accessory === 'designer_glasses') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(-17, -131, 14, 10); ctx.fillRect(3, -131, 14, 10);
+    ctx.strokeRect(-17, -131, 14, 10); ctx.strokeRect(3, -131, 14, 10);
+  }
+  ctx.fillStyle = hairColor;
+  ctx.beginPath();
+  ctx.moveTo(-28, -130); ctx.lineTo(-32, -145); ctx.lineTo(-18, -158); ctx.lineTo(0, -164);
+  ctx.lineTo(20, -156); ctx.lineTo(32, -142); ctx.lineTo(26, -128); ctx.lineTo(12, -136);
+  ctx.lineTo(0, -131); ctx.lineTo(-14, -137);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (isPlayer && state.accessory === 'pink_bandana') {
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-28, -152, 56, 11);
+    ctx.strokeRect(-28, -152, 56, 11);
+  }
+  if (isFemale) {
+    ctx.fillRect(-26, -135, 8, 32);
+    ctx.fillRect(18, -135, 8, 32);
+  }
+  ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.5;
+  if (isPlayer && state.emotion === 'love') {
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.arc(-3, -114, 3.2, 0, Math.PI * 2);
+    ctx.arc(3, -114, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-5.7, -112.5); ctx.lineTo(0, -106); ctx.lineTo(5.7, -112.5); ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    if (isPlayer && state.emotion === 'happy') {
+      ctx.arc(0, -113, 6, 0, Math.PI);
+    } else if (isPlayer && state.emotion === 'hype') {
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-6, -115, 12, 8);
+    } else {
+      ctx.moveTo(-6, -112); ctx.lineTo(6, -114);
+    }
+    ctx.stroke();
+  }
+  if (name) {
+    ctx.font = 'bold 13px sans-serif';
+    const textW = ctx.measureText(name).width;
+    ctx.fillStyle = 'rgba(10, 10, 20, 0.75)';
+    ctx.fillRect(-textW / 2 - 8, -190, textW + 16, 21);
+    ctx.fillStyle = isPlayer ? '#facc15' : '#38bdf8';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, 0, -175);
+  }
+  ctx.restore();
+}
+
+// ==========================================
+// 7. КОНФЕТТИ (празднование 100% хайпа)
+// ==========================================
+const confetti = [];
+function spawnConfetti() {
+  for (let i = 0; i < 90; i++) {
+    confetti.push({
+      x: canvas.width * (0.1 + Math.random() * 0.8),
+      y: canvas.height * (0.05 + Math.random() * 0.25),
+      vx: (Math.random() - 0.5) * 3,
+      vy: 1 + Math.random() * 2.5,
+      size: 3 + Math.random() * 5,
+      color: ['#facc15', '#ec4899', '#38bdf8', '#4ade80', '#a855f7'][Math.floor(Math.random() * 5)],
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.2,
+      life: 120 + Math.random() * 80
+    });
+  }
+}
+
+// ==========================================
+// 8. ИГРОВОЙ ЦИКЛ: ЛОГИКА
+// ==========================================
+let activeInteractable = null;
+
+function update() {
+  const pl = state.player;
+
+  // Управление с клавиатуры (ПК)
+  const leftHeld = heldKeys['ArrowLeft'] || heldKeys['KeyA'];
+  const rightHeld = heldKeys['ArrowRight'] || heldKeys['KeyD'];
+  if (leftHeld || rightHeld) {
+    if (pl.sitting) pl.sitting = false;
+    if (leftHeld) pl.targetX = Math.max(60, pl.x - 70);
+    if (rightHeld) pl.targetX = Math.min(canvas.width - 60, pl.x + 70);
+  }
+
+  // Не даём персонажу выйти за пределы канваса (в т.ч. после смены ориентации)
+  const minY = canvas.height * 0.62;
+  const maxY = canvas.height * 0.84;
+  pl.x = Math.max(40, Math.min(canvas.width - 40, pl.x));
+  pl.targetX = Math.max(40, Math.min(canvas.width - 40, pl.targetX));
+  pl.y = Math.max(minY, Math.min(maxY, pl.y));
+
+  // Ходьба к цели
+  const dx = pl.targetX - pl.x;
+  if (Math.abs(dx) > 4 && !pl.sitting) {
+    pl.vx = Math.sign(dx) * 4.5 * Math.max(0.7, charScale());
+    pl.x += pl.vx;
+    pl.walkCycle += 0.25;
+  } else {
+    pl.vx = 0;
+  }
+
+  // Физика прыжка
+  if (pl.z > 0 || pl.vz !== 0) {
+    pl.z += pl.vz;
+    pl.vz -= 0.75 * charScale();
+    if (pl.z <= 0) { pl.z = 0; pl.vz = 0; }
+  }
+
+  // Сбор коктейлей и препятствия в клубе
+  if (state.location === 'club') {
+    state.collectibles.forEach(c => {
+      if (!c.collected && Math.hypot(pl.x - psx(c.x), pl.y - psy(c.y)) < psc(42)) {
+        c.collected = true;
+        state.cocktails++;
+        state.missionProgress.cocktailDone = true;
+        state.needs.mood = Math.min(100, state.needs.mood + 8);
+        SoundEngine.sfxPickup();
+        updateUI();
+        checkMissionCompletion(); // фиксы: миссия 1 завершается сразу после сбора коктейля
+      }
+    });
+    state.obstacles.forEach(obs => {
+      if (Math.abs(pl.x - psx(obs.x)) < psc(28) && Math.abs(pl.y - psy(obs.y)) < psc(22) && pl.z < psc(22)) {
+        pl.x = psx(obs.x) + (Math.sign(pl.x - psx(obs.x)) || 1) * psc(30);
+        pl.targetX = pl.x;
+      }
+    });
+  }
+
+  // Сцена: хайп растёт, пока идёт выступление
+  const hypeBox = document.getElementById('hype-container');
+  if (state.location === 'stage') {
+    hypeBox.style.display = 'flex';
+    document.getElementById('hype-fill').style.width = state.hype + '%';
+    if (state.isSinging) {
+      state.hype = Math.min(100, state.hype + 0.12);
+      state.singTimer--;
+      if (state.singTimer <= 0) state.isSinging = false;
+    }
+    if (state.hype >= 100 && !state.missionProgress.sangOnStage) {
+      state.missionProgress.sangOnStage = true;
+      SoundEngine.sfxCash();
+      spawnConfetti();
+      showModal('🔥 ЗАЛ ВЗОРВАЛСЯ!', 'Хайп 100%! Толпа скандирует твоё имя — сет просто легендарный!', [{ text: '🎉 Красава' }]);
+    }
+  } else {
+    hypeBox.style.display = 'none';
+  }
+
+  // Конфетти
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const p = confetti[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.rot += p.vr; p.life--;
+    if (p.life <= 0 || p.y > canvas.height + 20) confetti.splice(i, 1);
+  }
+
+  // Ближайший интерактивный объект
+  const interactables = getInteractables();
+  activeInteractable = null;
+  let bestDist = Infinity;
+  interactables.forEach(item => {
+    const d = Math.hypot(pl.x - item.x, pl.y - item.y);
+    if (d < item.r && d < bestDist) {
+      bestDist = d;
+      activeInteractable = item;
+    }
+  });
+  const actionBtn = document.getElementById('context-action-btn');
+  if (activeInteractable && !isModalOpen()) {
+    actionBtn.style.display = 'block';
+    actionBtn.textContent = activeInteractable.label;
+  } else {
+    actionBtn.style.display = 'none';
+  }
+}
+
+// ==========================================
+// 9. ОТРИСОВКА КАДРА
+// ==========================================
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawSceneBackground();
+  const interactables = getInteractables();
+  const lf = Math.max(9, Math.round(11.5 * Math.min(1, psc(1))));
+  interactables.forEach(item => {
+    const isNear = activeInteractable && activeInteractable.id === item.id;
+    ctx.fillStyle = isNear ? 'rgba(236, 72, 153, 0.35)' : 'rgba(99, 102, 241, 0.18)';
+    ctx.beginPath(); ctx.ellipse(item.x, item.y + 12, 32, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = isNear ? '#f472b6' : 'rgba(165, 180, 252, 0.5)';
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `bold ${lf}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(item.label, item.x, item.y + 32);
+  });
+  if (state.location === 'club') {
+    state.obstacles.forEach(obs => {
+      ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 3;
+      const ox = psx(obs.x), oy = psy(obs.y), ow = psc(obs.w), oh = psc(obs.h);
+      ctx.fillRect(ox - ow / 2, oy - oh, ow, oh);
+      ctx.strokeRect(ox - ow / 2, oy - oh, ow, oh);
+    });
+    state.collectibles.forEach(c => {
+      if (!c.collected) {
+        ctx.font = `${Math.round(25 * Math.min(1, psc(1)))}px sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText('🍹', psx(c.x), psy(c.y) - Math.abs(Math.sin(Date.now() * 0.004)) * 6);
+      }
+    });
+    drawAngularCharacter(psx(610), psy(455), 0, { name: 'Фанатка', hairColor: '#ec4899', shirtColor: '#f43f5e', pantsColor: '#1e293b', isFemale: true });
+    drawAngularCharacter(psx(290), psy(445), 0, { name: 'Фанат', hairColor: '#334155', shirtColor: '#3b82f6', pantsColor: '#0f172a' });
+  }
+  if (state.location === 'dressing') {
+    drawAngularCharacter(psx(770), psy(455), 0, { name: 'Mayot', hairColor: '#fde047', shirtColor: '#18181b', pantsColor: '#09090b' });
+  }
+  if (state.location === 'hood') {
+    drawAngularCharacter(psx(560), psy(455), 0, { name: 'Mayot', hairColor: '#fde047', shirtColor: '#18181b', pantsColor: '#09090b' });
+  }
+  const outfitColors = { white_polo: '#f8fafc', black_hoodie: '#18181b', designer_jacket: '#7c3aed' };
+  drawAngularCharacter(state.player.x, state.player.y, state.player.z, {
+    name: 'og buda',
+    hairColor: '#5c3a21',
+    shirtColor: outfitColors[state.outfit] || '#f8fafc',
+    pantsColor: '#09090b',
+    isPlayer: true,
+    sitting: state.player.sitting
+  });
+  if (state.location === 'stage' && state.isSinging) {
+    const s = charScale();
+    const lyric = '«у 7 2 маленькая бейби хочу туда свозить тебяя .познакомить с мамой ближе узнать тебяяя»';
+    ctx.font = `bold ${Math.max(10, Math.round(13 * s))}px sans-serif`;
+    const lw = ctx.measureText(lyric).width;
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.92)';
+    ctx.fillRect(state.player.x - lw / 2 - 12 * s, state.player.y - 228 * s, lw + 24 * s, 26 * s);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(lyric, state.player.x, state.player.y - 210 * s);
+  }
+  // Конфетти поверх всего
+  confetti.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.min(1, p.life / 40);
+    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+    ctx.restore();
+  });
+}
+
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ==========================================
+// 10. СОХРАНЕНИЕ И ЗАГРУЗКА ПРОГРЕССА
+// ==========================================
+const SAVE_KEY = 'ogbuda3d_save_v1';
+let skipSave = false; // флаг сброса: не даём beforeunload/интервалу пересохранить старый прогресс
+
+function saveGame() {
+  if (skipSave) return;
+  try {
+    const s = {
+      location: state.location,
+      money: state.money,
+      cocktails: state.cocktails,
+      outfit: state.outfit,
+      accessory: state.accessory,
+      ownedAccessories: state.ownedAccessories,
+      emotion: state.emotion,
+      freeRoam: state.freeRoam,
+      needs: state.needs,
+      missionIndex: state.missionIndex,
+      missionProgress: state.missionProgress,
+      hype: state.hype,
+      stats: state.stats,
+      player: { x: state.player.x, y: state.player.y }
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+  } catch (e) { /* localStorage недоступен — играем без сохранений */ }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    if (typeof s !== 'object' || s === null) return false;
+    if (typeof s.money === 'number') state.money = s.money;
+    if (typeof s.cocktails === 'number') state.cocktails = s.cocktails;
+    if (typeof s.outfit === 'string') state.outfit = s.outfit;
+    if (typeof s.accessory === 'string') state.accessory = s.accessory;
+    if (Array.isArray(s.ownedAccessories)) state.ownedAccessories = s.ownedAccessories;
+    if (typeof s.emotion === 'string') state.emotion = s.emotion;
+    if (typeof s.freeRoam === 'boolean') state.freeRoam = s.freeRoam;
+    if (s.needs) state.needs = { energy: s.needs.energy ?? 100, hunger: s.needs.hunger ?? 85, mood: s.needs.mood ?? 90 };
+    if (typeof s.missionIndex === 'number') state.missionIndex = s.missionIndex;
+    if (s.missionProgress) state.missionProgress = Object.assign(state.missionProgress, s.missionProgress);
+    if (typeof s.hype === 'number') state.hype = s.hype;
+    if (s.stats) state.stats = Object.assign(state.stats, s.stats);
+    if (s.location && s.location !== 'stage' && s.location !== 'street') state.location = s.location; // внешние локации требуют действий — стартуем из интерьера
+    if (s.player && typeof s.player.x === 'number') {
+      state.player.x = Math.max(60, Math.min(canvas.width - 60, s.player.x));
+      state.player.targetX = state.player.x;
+      if (typeof s.player.y === 'number') state.player.y = s.player.y;
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Сохраняем: каждые 3 секунды, при уходе со страницы и при сворачивании
+setInterval(saveGame, 3000);
+window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+
+// В свободном режиме потребности постепенно падают
+setInterval(() => {
+  if (state.freeRoam) {
+    state.needs.energy = Math.max(0, state.needs.energy - 1);
+    state.needs.hunger = Math.max(0, state.needs.hunger - 1);
+    state.needs.mood = Math.max(0, state.needs.mood - 1);
+    updateUI();
+  }
+}, 5000);
+
+// ==========================================
+// 11. СТАРТ
+// ==========================================
+if (loadGame()) {
+  syncEmotionButtons();
+}
+updateUI();
+loop();
+</script>
+</body>
+</html>
